@@ -1,238 +1,133 @@
-Welcome to your new TanStack Start app! 
+# Timeline Reddit
 
-# Getting Started
+Redditのフィードをタイムライン形式で表示するモダンなWebアプリケーション。
 
-To run this application:
+## 概要
+
+このアプリケーションは、Redditの投稿をタイムライン上に表示し、投票数、コメント数、投稿時間などの情報を直感的に確認できるUIを提供します。
+
+## 主な機能
+
+- **タイムライン表示**: Redditの投稿を縦型タイムラインで表示
+- **投票数・コメント数**: 各投稿のスコアとコメント数を表示
+- **相対時間表示**: 投稿時間を「2時間前」などの相対的な形式で表示
+- **外部リンク**: 投稿タイトルをクリックすると元のURLに遷移
+- **サブレディット情報**: 投稿元のサブレディットへのリンク
+
+## 技術スタック
+
+| カテゴリ | 技術 |
+|--------|------|
+| フレームワーク | [TanStack Start](https://tanstack.com/start) |
+| API層 | [tRPC](https://trpc.io/) |
+| 認証 | [Better Auth](https://www.better-auth.com/)（メール/パスワード認証） |
+| データベース | [Drizzle ORM](https://orm.drizzle.team/) + PostgreSQL |
+| スタイリング | [Tailwind CSS](https://tailwindcss.com/) v4 |
+| テスト | [Vitest](https://vitest.dev/) |
+| Lint/Format | [Biome](https://biomejs.dev/) |
+| アイコン | [Lucide React](https://lucide.dev/) |
+| ストーリーブック | [Storybook](https://storybook.js.org/) |
+
+## データベーススキーマ
+
+### todos テーブル
+
+```typescript
+import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core'
+
+export const todos = pgTable('todos', {
+  id: serial().primaryKey(),
+  title: text().notNull(),
+  createdAt: timestamp('created_at').defaultNow(),
+})
+```
+
+## プロジェクト構造
+
+```
+src/
+├── components/          # UIコンポーネント
+│   ├── Header.tsx         # ヘッダーコンポーネント
+│   └── storybook/     # Storybook用コンポーネント
+├── db/                  # データベース関連
+│   ├── index.ts         # DB接続
+│   └── schema.ts          # スキーマ定義
+├── integrations/
+│   ├── trpc/             # tRPC設定
+│   ├── tanstack-query/   # TanStack Query
+│   └── better-auth/    # Better Auth
+├── lib/
+│   ├── auth.ts            # 認証設定
+│   ├── auth-client.ts    # クライアント用認証
+│   └── utils.ts           # ユーティリティ関数
+├── routes/
+│   ├── __root.tsx         # ルートレイアウト
+│   ├── index.tsx           # メインページ（タイムライン）
+│   └── api/
+│   └── routeTree.gen.ts    # 自動生成ルート定義
+```
+
+## 始め方
+
+### 前提条件
+
+- Node.js 18+
+- pnpm
+- PostgreSQL データベース
+
+### インストール
 
 ```bash
 pnpm install
+```
+
+### 環境変数の設定
+
+`.env.local` ファイルを作成：
+
+```env
+DATABASE_URL=postgresql://user:password@host:5432/dbname
+BETTER_AUTH_SECRET=<generate-with-cli>
+```
+
+Better Authシークレットの生成：
+
+```bash
+pnpm dlx @better-auth/cli secret
+```
+
+### 開発サーバーの起動
+
+```bash
 pnpm dev
 ```
 
-# Building For Production
+アプリケーションは `http://localhost:3000` で起動します。
 
-To build this application for production:
-
-```bash
-pnpm build
-```
-
-## Testing
-
-This project uses [Vitest](https://vitest.dev/) for testing. You can run the tests with:
+## その他のコマンド
 
 ```bash
-pnpm test
+pnpm build          # 本番用ビルド
+pnpm preview        # ビルドのプレビュー
+pnpm test           # テスト実行
+pnpm lint            # リント
+pnpm format          # フォーマット
+pnpm check            # リント+フォーマット
+pnpm storybook       # Storybook起動（port 6006）
+pnpm db:generate    # マイグレーション生成
+pnpm db:migrate      # マイグレーション実行
+pnpm db:push         # スキーマをDBに直接プッシュ
+pnpm db:studio        # Drizzle Studio起動
 ```
 
-## Styling
+## tRPC API
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
+### エンドポイント
 
-### Removing Tailwind CSS
+- `reddit.getFeed` - Redditのフィードを取得
+- `todos.list` - Todo一覧を取得
+- `todos.add` - Todoを追加
 
-If you prefer not to use Tailwind CSS:
+## ライセンス
 
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Uninstall the packages: `pnpm add @tailwindcss/vite tailwindcss --dev`
-
-## Linting & Formatting
-
-This project uses [Biome](https://biomejs.dev/) for linting and formatting. The following scripts are available:
-
-
-```bash
-pnpm lint
-pnpm format
-pnpm check
-```
-
-
-## Setting up Better Auth
-
-1. Generate and set the `BETTER_AUTH_SECRET` environment variable in your `.env.local`:
-
-   ```bash
-   pnpm dlx @better-auth/cli secret
-   ```
-
-2. Visit the [Better Auth documentation](https://www.better-auth.com) to unlock the full potential of authentication in your app.
-
-### Adding a Database (Optional)
-
-Better Auth can work in stateless mode, but to persist user data, add a database:
-
-```typescript
-// src/lib/auth.ts
-import { betterAuth } from "better-auth";
-import { Pool } from "pg";
-
-export const auth = betterAuth({
-  database: new Pool({
-    connectionString: process.env.DATABASE_URL,
-  }),
-  // ... rest of config
-});
-```
-
-Then run migrations:
-
-```bash
-pnpm dlx @better-auth/cli migrate
-```
-
-
-
-## Routing
-
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
-```
-
-Then anywhere in your JSX you can use it like so:
-
-```tsx
-<Link to="/about">About</Link>
-```
-
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'My App' },
-    ],
-  }),
-  shellComponent: ({ children }) => (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <header>
-          <nav>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-          </nav>
-        </header>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  ),
-})
-```
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-## Server Functions
-
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
-
-```tsx
-import { createServerFn } from '@tanstack/react-start'
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString()
-})
-
-// Use in a component
-function MyComponent() {
-  const [time, setTime] = useState('')
-  
-  useEffect(() => {
-    getServerTime().then(setTime)
-  }, [])
-  
-  return <div>Server time: {time}</div>
-}
-```
-
-## API Routes
-
-You can create API routes by using the `server` property in your route definitions:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-import { json } from '@tanstack/react-start'
-
-export const Route = createFileRoute('/api/hello')({
-  server: {
-    handlers: {
-      GET: () => json({ message: 'Hello, World!' }),
-    },
-  },
-})
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people')
-    return response.json()
-  },
-  component: PeopleComponent,
-})
-
-function PeopleComponent() {
-  const data = Route.useLoaderData()
-  return (
-    <ul>
-      {data.results.map((person) => (
-        <li key={person.name}>{person.name}</li>
-      ))}
-    </ul>
-  )
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-# Demo files
-
-Files prefixed with `demo` can be safely deleted. They are there to provide a starting point for you to play around with the features you've installed.
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+Private
